@@ -1,7 +1,179 @@
 ﻿@page "/"
+@using IMS_Test_RizalSihombing.Models
+@using IMS_Test_RizalSihombing.Services
+@using System.Globalization
+@inject LoanCalculatorService Calculator
 
-<PageTitle>Home</PageTitle>
 
-<h1>Hello, world!</h1>
+<PageTitle>Loan Calculator - IMS Finance</PageTitle>
 
-Welcome to your new app.
+<div class="container mt-4 mb-5">
+  <h3 class="mb-1">IMS Finance</h3>
+  <p class="text-muted mb-4">Vehicle Financing Calculator</p>
+
+  @* TABLE KONTRAK *@
+  <section class="mb-4">
+    <h5 class="section-title">KONTRAK</h5>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-sm">
+        <thead class="table-light">
+          <tr>
+            <th>KONTRAK_NO</th>
+            <th>CLIENT NAME</th>
+            <th>OTR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>AGR00001</td>
+            <td>SUGUS</td>
+            <td>@FormatCurrency(otrPrice)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @* CALCULATION FORM *@
+  <section class="mb-4">
+    <h5 class="section-title"> PERHITUNGAN ANGSURAN</h5>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Harga Mobil (OTR)</label>
+            <InputNumber class="form-control" @bind-Value="otrPrice" />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Down Payment (%)</label>
+            <InputNumber class="form-control" @bind-Value="downPaymentPercentage" />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Tenor (Bulan)</label>
+            <InputNumber class="form-control" @bind-Value="tenorMonths" />
+          </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+          <div class="alert alert-danger mt-3 mb-0">
+            @errorMessage
+          </div>
+        }
+
+        <button class="btn btn-primary mt-3" @onclick="Calculate">
+          Calculate Installment
+        </button>
+      </div>
+    </div>
+  </section>
+
+  @* CALCULATION RESULTS *@
+  @if (calculation is not null)
+  {
+    <section class="mb-4">
+      <h5 class="section-title">HASIL PERHITUNGAN</h5>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <small class="text-muted">Down Payment</small>
+              <h5>@FormatCurrency(calculation.DownPaymentAmount)</h5>
+            </div>
+
+            <div class="col-md-4">
+              <small class="text-muted">Pokok Utang</small>
+              <h5>@FormatCurrency(calculation.PrincipalAmount)</h5>
+            </div>
+
+            <div class="col-md-4">
+              <small class="text-muted">Bunga</small>
+              <h5>@calculation.InterestRate.ToString("0.##")%</h5>
+            </div>
+
+            <div class="col-md-4">
+              <small class="text-muted">Total Pembayaran</small>
+              <h5>@FormatCurrency(calculation.TotalPayment)</h5>
+            </div>
+
+            <div class="col-md-4">
+              <small class="text-muted">Tenor</small>
+              <h5>@calculation.TenorMonths Bulan</h5>
+            </div>
+
+            <div class="col-md-4">
+              <small class="text-muted">Angsuran per Bulan</small>
+              <h5 class="text-primary">
+                @FormatCurrency(calculation.MonthlyInstallment)
+              </h5>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    @* JADWAL ANGSURAN TABLE *@
+    <section>
+      <h5 class="section-title">JADWAL_ANGSURAN</h5>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>KONTRAK_NO</th>
+              <th>ANGSURAN_KE</th>
+              <th>ANGSURAN_PER_BULAN</th>
+              <th>TANGGAL_JATUH_TEMPO</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (int i = 1; i <= calculation.TenorMonths; i++)
+            {
+              <tr>
+                <td>AGR00001</td>
+                <td>@i</td>
+                <td>@FormatCurrency(calculation.MonthlyInstallment)</td>
+                <td>@startDate.AddMonths(i - 1).ToString("yyyy-MM-dd")</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+
+@code {
+  private decimal otrPrice = 240_000_000m;
+  private decimal downPaymentPercentage = 20m;
+  private int tenorMonths = 18;
+  private DateTime startDate = new DateTime(2024, 1, 25);
+
+  private LoanCalculation? calculation;
+  private string? errorMessage;
+
+  private void Calculate()
+  {
+    errorMessage = null;
+    calculation = null;
+
+    try
+    {
+      calculation = Calculator.Calculate(otrPrice, downPaymentPercentage, tenorMonths);
+    }
+    catch (ArgumentException ex)
+    {
+      errorMessage = ex.Message;
+    }
+  }
+
+  private static string FormatCurrency(decimal amount)
+  {
+    return $"Rp {amount:N0}";
+  }
+}
