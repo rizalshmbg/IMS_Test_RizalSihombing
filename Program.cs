@@ -1,10 +1,13 @@
 using IMS_Test_RizalSihombing.Components;
+using IMS_Test_RizalSihombing.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+builder.Services.AddScoped<LoanCalculatorService>();
 
 var app = builder.Build();
 
